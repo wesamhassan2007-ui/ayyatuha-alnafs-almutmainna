@@ -344,7 +344,11 @@ async function initFirebase(){
         const c = await F.getDoc(D('config', 'main'));
         if (!c.exists()) await bootstrap();
         subscribe();
-      } catch(e) { fbErr(e); }
+      } catch(e) {
+        // الدخول بالدعوة فقط: رقم لم يضفه مدير لا يدخل
+        if (e && e.code === 'permission-denied') { me = null; S.ready = true; A.signOut(FB.auth).catch(() => {}); render(); toast('رقمك غير مسجّل بعد. اطلب من مدير الصفحة أن يضيفك، ثم ادخل من جديد.'); return; }
+        fbErr(e);
+      }
     });
   } catch(e) { S.ready = true; render(); fbErr(e); }
 }
@@ -751,7 +755,7 @@ document.addEventListener('click', e => {
     case 'addMember': return formMember(sec(view.id), null);
     case 'saveMember': { const name = $('#mName').value.trim(), raw = d.p || $('#mPhone').value, p = d.p || toE164(raw);
       if (!name || String(raw).replace(/\D/g,'').length < 7) return toast('اكتب الاسم ورقم الهاتف');
-      S.users[p] = Object.assign({}, S.users[p], {name}); P.user(p);
+      if (isPA() || !S.users[p]) { S.users[p] = Object.assign({}, S.users[p], {name}); P.user(p); }
       document.querySelectorAll('.mrow').forEach(r => { const x = sec(r.dataset.sid), on = r.querySelector('.tg').classList.contains('on'), role = r.querySelector('.mrole').value;
         const m = x.members.find(y => y.p === p); let ch = false;
         if (on && !m) { x.members.push({p, role}); ch = true; }
